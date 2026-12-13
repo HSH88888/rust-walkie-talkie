@@ -1,0 +1,10 @@
+# build output
+/rust/target/
+/build/
+/dist/
+*.idsig
+
+# signing material (kept outside the repository)
+*.p12
+*.keystore
+*.jks

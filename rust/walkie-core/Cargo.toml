@@ -1,0 +1,8 @@
+[package]
+name = "walkie-core"
+version = "1.0.0"
+edition = "2021"
+description = "Pure-Rust walkie-talkie core: IMA ADPCM, frame protocol, TCP link (zero external crates)"
+license = "MIT"
+
+[dependencies]

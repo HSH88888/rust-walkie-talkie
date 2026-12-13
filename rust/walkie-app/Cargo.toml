@@ -1,0 +1,18 @@
+[package]
+name = "walkie-app"
+version = "1.0.0"
+edition = "2021"
+description = "Walkie-talkie server/client Android app (NativeActivity + AAudio, zero external crates)"
+license = "MIT"
+
+[lib]
+name = "walkie"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["server"]
+server = []
+client = []
+
+[dependencies]
+walkie-core = { path = "../walkie-core" }
