@@ -52,7 +52,7 @@ unsafe extern "C" fn out_callback(
     let dst = slice::from_raw_parts_mut(data as *mut i16, total);
 
     let need = if ctx.rate == SAMPLE_RATE as i32 {
-        frames as usize
+        (frames as usize).min(MAX_MONO)
     } else {
         ((frames as f64 * SAMPLE_RATE as f64 / ctx.rate as f64).ceil() as usize + 2).min(MAX_MONO)
     };
@@ -113,7 +113,10 @@ unsafe extern "C" fn in_callback(
     if data.is_null() || frames <= 0 {
         return AAUDIO_CALLBACK_RESULT_CONTINUE;
     }
-    let frames = frames as usize;
+    // A device may hand us a callback larger than our scratch buffer; keeping
+    // the whole batch would index past ctx.mono and panic inside the AAudio
+    // callback thread.
+    let frames = (frames as usize).min(MAX_MONO);
     let ch = ctx.ch.max(1) as usize;
     let src = slice::from_raw_parts(data as *const i16, frames * ch);
     let mono = &mut ctx.mono[..frames];

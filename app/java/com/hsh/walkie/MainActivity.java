@@ -34,6 +34,14 @@ import java.util.List;
  * the native side.
  */
 public class MainActivity extends NativeActivity {
+    static {
+        // NativeActivity's own C++ loader dlopen()s libwalkie.so without
+        // registering it with ART's ClassLoader, so the native methods below
+        // would throw UnsatisfiedLinkError on the first onCreate() call.
+        // Loading it here binds them before any Java code runs.
+        System.loadLibrary("walkie");
+    }
+
     private static final String ROOM_URL =
             "https://raw.githubusercontent.com/HSH88888/rust-walkie-talkie/main/room.txt";
     private static final String IP_URL = "https://api.ipify.org";

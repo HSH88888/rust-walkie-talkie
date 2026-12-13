@@ -103,7 +103,7 @@ UDP를 쓰면 NAT 뒤에서 포트가 맵핑되지 않거나 대칭 NAT에서 �
 요구 사항: Rust(타깃 `aarch64-linux-android`), Android SDK build-tools 34, JDK 17, NDK sysroot. **크레이트는 하나도 받지 않습니다**(`Cargo.lock`에 이 저장소의 두 크레이트만 있습니다).
 
 ```sh
-sh build.sh            # dist/WalkieServer-v1.0.0.apk, dist/WalkieClient-v1.0.0.apk
+sh build.sh            # dist/WalkieServer-v1.0.1.apk, dist/WalkieClient-v1.0.1.apk
 sh build.sh --no-rust  # Rust는 그대로 두고 APK 껍데기만 다시
 ```
 

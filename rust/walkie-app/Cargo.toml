@@ -1,6 +1,6 @@
 [package]
 name = "walkie-app"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Walkie-talkie server/client Android app (NativeActivity + AAudio, zero external crates)"
 license = "MIT"

@@ -30,11 +30,19 @@ pub struct App {
 
 static APP: OnceLock<Arc<App>> = OnceLock::new();
 static WINDOW: AtomicUsize = AtomicUsize::new(0);
+// Held while drawing into the window and while swapping/releasing it, so a
+// surface teardown (on_window_destroyed, other thread) can never free the
+// ANativeWindow underneath a draw in progress.
+static WINDOW_LOCK: Mutex<()> = Mutex::new(());
 static ACTIVITY: AtomicUsize = AtomicUsize::new(0);
 static QUEUE: AtomicUsize = AtomicUsize::new(0);
 static SCALE_MILLI: AtomicU32 = AtomicU32::new(1000);
 static DIRTY: AtomicBool = AtomicBool::new(true);
 static GEOM_READY: AtomicBool = AtomicBool::new(false);
+
+fn window_lock() -> std::sync::MutexGuard<'static, ()> {
+    WINDOW_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 pub fn app() -> Option<&'static Arc<App>> {
     APP.get()
@@ -134,7 +142,13 @@ fn main_loop(app: Arc<App>) {
             let interval = if animated { 60 } else { 150 };
             let due = last_draw.elapsed().as_millis() as u64 >= interval;
             if DIRTY.swap(false, Ordering::AcqRel) || due {
-                unsafe { draw(win as *mut ANativeWindow, &app, start) };
+                // Take the lock first, then re-read WINDOW: it may have been
+                // destroyed between the load above and this point.
+                let guard = window_lock();
+                if WINDOW.load(Ordering::Acquire) == win {
+                    unsafe { draw(win as *mut ANativeWindow, &app, start) };
+                }
+                drop(guard);
                 last_draw = Instant::now();
             }
         }
@@ -382,6 +396,7 @@ unsafe extern "C" fn on_window_created(_a: *mut ANativeActivity, w: *mut ANative
     }
     ANativeWindow_acquire(w);
     GEOM_READY.store(false, Ordering::Release);
+    let _guard = window_lock();
     let old = WINDOW.swap(w as usize, Ordering::AcqRel);
     if old != 0 {
         ANativeWindow_release(old as *mut ANativeWindow);
@@ -398,6 +413,7 @@ unsafe extern "C" fn on_window_redraw(_a: *mut ANativeActivity, _w: *mut ANative
 }
 
 unsafe extern "C" fn on_window_destroyed(_a: *mut ANativeActivity, _w: *mut ANativeWindow) {
+    let _guard = window_lock();
     let old = WINDOW.swap(0, Ordering::AcqRel);
     if old != 0 {
         ANativeWindow_release(old as *mut ANativeWindow);
