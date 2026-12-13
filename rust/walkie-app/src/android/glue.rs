@@ -34,6 +34,7 @@ static ACTIVITY: AtomicUsize = AtomicUsize::new(0);
 static QUEUE: AtomicUsize = AtomicUsize::new(0);
 static SCALE_MILLI: AtomicU32 = AtomicU32::new(1000);
 static DIRTY: AtomicBool = AtomicBool::new(true);
+static GEOM_READY: AtomicBool = AtomicBool::new(false);
 
 pub fn app() -> Option<&'static Arc<App>> {
     APP.get()
@@ -143,7 +144,9 @@ fn main_loop(app: Arc<App>) {
 }
 
 unsafe fn draw(win: *mut ANativeWindow, app: &Arc<App>, start: Instant) {
-    ANativeWindow_setBuffersGeometry(win, 0, 0, WINDOW_FORMAT_RGBA_8888);
+    if !GEOM_READY.swap(true, Ordering::AcqRel) {
+        ANativeWindow_setBuffersGeometry(win, 0, 0, WINDOW_FORMAT_RGBA_8888);
+    }
     let mut buf: ANativeWindow_Buffer = std::mem::zeroed();
     if ANativeWindow_lock(win, &mut buf, null_mut()) != 0 {
         return;
@@ -378,6 +381,7 @@ unsafe extern "C" fn on_window_created(_a: *mut ANativeActivity, w: *mut ANative
         return;
     }
     ANativeWindow_acquire(w);
+    GEOM_READY.store(false, Ordering::Release);
     let old = WINDOW.swap(w as usize, Ordering::AcqRel);
     if old != 0 {
         ANativeWindow_release(old as *mut ANativeWindow);

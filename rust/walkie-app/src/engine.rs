@@ -177,6 +177,7 @@ fn server_session(id: u64, sock: TcpStream, state: Arc<AppState>, bus: Arc<Bus>)
             false
         } else {
             hub.connected = Some(id);
+            hub.hangup_req = false;
             true
         }
     };
@@ -207,13 +208,10 @@ fn server_session(id: u64, sock: TcpStream, state: Arc<AppState>, bus: Arc<Bus>)
     let mut last_ping = Instant::now();
     let mut ringing_since: Option<Instant> = None;
     let mut talking = false;
-    let mut result = Ok(());
-
-    loop {
+    let result: io::Result<()> = loop {
         if state.stop_all.load(Ordering::Relaxed) {
             let _ = link.send(&Frame::Hangup);
-            result = Err(io::Error::new(io::ErrorKind::Other, "shutdown"));
-            break;
+            break Err(io::Error::new(io::ErrorKind::Other, "shutdown"));
         }
 
         // ---- user commands from the screen --------------------------------
@@ -334,21 +332,19 @@ fn server_session(id: u64, sock: TcpStream, state: Arc<AppState>, bus: Arc<Bus>)
             Ok(None) => {}
             Err(e) => {
                 state.log(format!("LINK LOST: {e}"));
-                result = Err(e);
-                break;
+                break Err(e);
             }
         }
 
         if last_rx.elapsed() > SESSION_TIMEOUT {
             state.log("PEER SILENT - LINK CLOSED");
-            result = Err(io::Error::new(io::ErrorKind::TimedOut, "peer silent"));
-            break;
+            break Err(io::Error::new(io::ErrorKind::TimedOut, "peer silent"));
         }
         if last_ping.elapsed() > PING_EVERY {
             last_ping = Instant::now();
             let _ = link.send(&Frame::Ping);
         }
-    }
+    };
 
     bus.audio.set_mic(false);
     bus.audio.tone(None);
@@ -470,7 +466,7 @@ pub fn start_client(state: Arc<AppState>, bus: Arc<Bus>) {
             st.log(format!("CONNECTED {addr}"));
             bus.audio.tone(Some(ToneKind::Beep));
 
-            client_loop(&mut link, &st, &bus);
+            client_loop(&mut link, &st, &bus, &addr);
 
             bus.audio.set_mic(false);
             bus.audio.tone(None);
@@ -486,7 +482,7 @@ pub fn start_client(state: Arc<AppState>, bus: Arc<Bus>) {
         });
 }
 
-fn client_loop(link: &mut Link, state: &Arc<AppState>, bus: &Arc<Bus>) {
+fn client_loop(link: &mut Link, state: &Arc<AppState>, bus: &Arc<Bus>, addr: &str) {
     let mut enc = AdpcmEncoder::new();
     let mut dec = AdpcmDecoder::new();
     let mut pcm_tx = vec![0i16; SAMPLES_PER_FRAME];
@@ -501,6 +497,13 @@ fn client_loop(link: &mut Link, state: &Arc<AppState>, bus: &Arc<Bus>) {
     loop {
         if state.stop_all.load(Ordering::Relaxed) {
             let _ = link.send(&Frame::Hangup);
+            return;
+        }
+
+        // the published room address changed under us: redial it
+        if state.target() != addr {
+            let _ = link.send(&Frame::Hangup);
+            state.log("ADDRESS CHANGED - REDIALING");
             return;
         }
 

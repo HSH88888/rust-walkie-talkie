@@ -68,6 +68,15 @@ public class MainActivity extends NativeActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (checkSelfPermission("android.permission.RECORD_AUDIO")
+                == PackageManager.PERMISSION_GRANTED) {
+            nativeMic(1);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         alive = false;
         super.onDestroy();
