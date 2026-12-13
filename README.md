@@ -7,6 +7,8 @@
 |---|---|
 | <img src="docs/server.png" width="240"> | <img src="docs/client.png" width="240"> |
 
+런처 아이콘은 서버가 초록, 접속자가 파랑이라 한 폰에 나란히 있어도 구분됩니다(아이콘은 `tools/gen_icon.py`로 생성).
+
 - 서버 폰이 TCP **7788** 포트 하나로 접속자를 받습니다. 공유기에서는 TCP 7788 하나만 포워딩하면 됩니다.
 - 접속자 앱은 저장소의 [`room.txt`](room.txt)에서 `IP:PORT`를 읽어 그 주소로 겁니다.
 - 16 kHz 16-bit mono PCM → **4-bit IMA ADPCM** (초당 8,200바이트 ≈ 8 KB/s, 20 ms 프레임), 저지연 AAudio 스트림.

@@ -7,8 +7,8 @@ ADPCM 코덱, TCP 프로토콜, AAudio 입출력, 화면 렌더러를 전부 Rus
 
 | 파일 | 앱 이름 | applicationId | 크기 |
 |---|---|---|---|
-| `WalkieServer-v1.0.0.apk` | 무전기 서버 | `com.hsh.walkie.server` | 258,519 B |
-| `WalkieClient-v1.0.0.apk` | 무전기 접속 | `com.hsh.walkie.client` | 258,519 B |
+| `WalkieServer-v1.0.0.apk` | 무전기 서버 | `com.hsh.walkie.server` | 271,052 B |
+| `WalkieClient-v1.0.0.apk` | 무전기 접속 | `com.hsh.walkie.client` | 266,956 B |
 
 - minSdk 26 / targetSdk 34, arm64-v8a, v2·v3 서명(`CN=Walkie Talkie`, SHA-256 `22b293d833778d2c1065f78e113caca2899d727815e2a7fa78fd553b75690b0a`).
 
@@ -28,6 +28,7 @@ ADPCM 코덱, TCP 프로토콜, AAudio 입출력, 화면 렌더러를 전부 Rus
 - 440/880 Hz 호출음 + 진동, 핸즈프리/PTT 전환
 - 내장 폰트 아틀라스로 그리는 소프트웨어 UI: 채널 다이얼, TX/RX 레벨, 상태·이벤트 로그, 숫자 키패드로 주소 직접 입력
 - 서버 화면: LOCAL/PUBLIC IP, room.txt 주소 비교(`ROOM OK`/`NO PUBLIC IP`), `COPY IP`, `GITHUB`, `REFRESH`
+- 런처 아이콘(서버 초록 / 접속자 파랑)
 - 테스트 40개 통과: ADPCM 왕복 SNR, 프레임 경계, room.txt 파싱, 락프리 링, 실제 TCP 호출→수락→오디오→종료, BUSY 거절, PTT 게이팅
 
 ### 알려진 제약
